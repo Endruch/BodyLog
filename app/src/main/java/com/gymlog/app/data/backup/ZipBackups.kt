@@ -36,6 +36,8 @@ object ZipBackups {
         val cardioFixedDimension: CardioFixedDimension? = null,
         val fixedValue: Int? = null,
         val image: String? = null,
+        val nameEn: String = "",
+        val descriptionEn: String = "",
     )
 
     @Serializable
@@ -88,7 +90,7 @@ object ZipBackups {
                     val name = "images/$i.${f.extension}"
                     zip.put(name, f.readBytes()); name
                 }
-                LibraryItem(e.name, e.type, e.category, e.description, e.weightIncrementKg, e.cardioFixedDimension, e.fixedValue, img)
+                LibraryItem(e.name, e.type, e.category, e.description, e.weightIncrementKg, e.cardioFixedDimension, e.fixedValue, img, e.nameEn, e.descriptionEn)
             }
             zip.put("library.json", json.encodeToString(Library.serializer(), Library(exercises = items)).toByteArray())
         }
@@ -101,14 +103,19 @@ object ZipBackups {
         val lib = files["library.json"]?.let { json.decodeFromString(Library.serializer(), it.decodeToString()) }
             ?: throw BackupException.NotABackup()
         val dao = GymLogDatabase.getDatabase(context).exerciseDao()
-        val byName = dao.getAll().first().associateBy { it.name.trim().lowercase() }
+        val all = dao.getAll().first()
+        val byName = all.associateBy { it.name.trim().lowercase() }
+        val byNameEn = all.filter { it.nameEn.isNotBlank() }.associateBy { it.nameEn.trim().lowercase() }
         var added = 0; var updated = 0
         for (item in lib.exercises) {
             val existing = byName[item.name.trim().lowercase()]
+                ?: item.nameEn.takeIf { it.isNotBlank() }?.let { byNameEn[it.trim().lowercase()] }
             val id = if (existing != null) {
                 dao.update(existing.copy(
                     description = item.description.ifBlank { existing.description },
                     category = item.category ?: existing.category,
+                    nameEn = item.nameEn.ifBlank { existing.nameEn },
+                    descriptionEn = item.descriptionEn.ifBlank { existing.descriptionEn },
                 ))
                 updated++; existing.id
             } else {
@@ -116,7 +123,7 @@ object ZipBackups {
                 dao.insert(Exercise(
                     name = item.name, type = item.type, category = item.category, description = item.description,
                     weightIncrementKg = item.weightIncrementKg, cardioFixedDimension = item.cardioFixedDimension,
-                    fixedValue = item.fixedValue,
+                    fixedValue = item.fixedValue, nameEn = item.nameEn, descriptionEn = item.descriptionEn,
                 ))
             }
             val img = item.image?.let { files[it] } ?: continue

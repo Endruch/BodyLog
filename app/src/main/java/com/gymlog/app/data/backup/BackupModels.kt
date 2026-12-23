@@ -48,6 +48,8 @@ data class ExerciseDto(
     val category: String? = null,
     val description: String = "",
     val imageKey: String? = null,
+    val nameEn: String = "",
+    val descriptionEn: String = "",
 )
 
 @Serializable
@@ -94,7 +96,7 @@ fun BackupData.toFile(exportedAt: Instant, appVersion: String) = BackupFile(
     exportedAt = exportedAt.toString(),
     appVersion = appVersion,
     exercises = exercises.map {
-        ExerciseDto(it.id, it.name, it.type, it.cardioFixedDimension, it.fixedValue, it.level, it.distanceDisplayKm, it.weightIncrementKg, it.category, it.description, it.imageKey)
+        ExerciseDto(it.id, it.name, it.type, it.cardioFixedDimension, it.fixedValue, it.level, it.distanceDisplayKm, it.weightIncrementKg, it.category, it.description, it.imageKey, it.nameEn, it.descriptionEn)
     },
     workouts = workouts.map { WorkoutDto(it.id, it.name) },
     workoutExercises = workoutExercises.map {
@@ -113,7 +115,7 @@ fun BackupData.toFile(exportedAt: Instant, appVersion: String) = BackupFile(
 
 fun BackupFile.toData() = BackupData(
     exercises = exercises.map {
-        Exercise(it.id, it.name, it.type, it.cardioFixedDimension, it.fixedValue, it.level, it.distanceDisplayKm, it.weightIncrementKg, it.category, it.description, it.imageKey)
+        Exercise(it.id, it.name, it.type, it.cardioFixedDimension, it.fixedValue, it.level, it.distanceDisplayKm, it.weightIncrementKg, it.category, it.description, it.imageKey, it.nameEn, it.descriptionEn)
     },
     workouts = workouts.map { Workout(it.id, it.name) },
     workoutExercises = workoutExercises.map {

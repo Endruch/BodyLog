@@ -16,6 +16,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import com.gymlog.app.data.imageKeyOrDefault
+import com.gymlog.app.data.isTimed
+import com.gymlog.app.data.localizedDescription
 import com.gymlog.app.ui.exercises.ExerciseImage
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -147,7 +149,7 @@ private fun WeightExerciseContent(
 ) {
     val currentWeight = sets.firstOrNull()?.weightKg ?: 0.0
     val targetReps = sets.firstOrNull()?.repsCompleted ?: 0
-    val timed = exercise.name.contains("(сек)")
+    val timed = exercise.isTimed
     val summary = buildString {
         append("${sets.size} x $targetReps")
         if (timed) append(tr(" s"))
@@ -466,7 +468,7 @@ fun ExerciseInfoDialog(exercise: Exercise, onDismiss: () -> Unit) {
                 ExerciseImage(imageKey = exercise.imageKeyOrDefault(), size = 260.dp)
                 Spacer(modifier = Modifier.height(12.dp))
                 Text(
-                    exercise.description.ifBlank { tr("No description yet.") },
+                    exercise.localizedDescription().ifBlank { tr("No description yet.") },
                     style = MaterialTheme.typography.bodyLarge
                 )
             }

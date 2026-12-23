@@ -75,6 +75,8 @@ class AdminReceiver : BroadcastReceiver() {
                         type = if (intent.getStringExtra("cat") == "cardio") ExerciseType.CARDIO else ExerciseType.WEIGHT,
                         category = category(),
                         description = intent.getStringExtra("desc")?.trim().orEmpty(),
+                        nameEn = intent.getStringExtra("name_en")?.trim().orEmpty(),
+                        descriptionEn = intent.getStringExtra("desc_en")?.trim().orEmpty(),
                         imageKey = intent.getStringExtra("image"),
                         weightIncrementKg = intent.getStringExtra("increment")?.toDoubleOrNull() ?: 2.5
                     )
@@ -89,6 +91,8 @@ class AdminReceiver : BroadcastReceiver() {
                     ex.copy(
                         name = intent.getStringExtra("name")?.trim() ?: ex.name,
                         description = intent.getStringExtra("desc")?.trim() ?: ex.description,
+                        nameEn = intent.getStringExtra("name_en")?.trim() ?: ex.nameEn,
+                        descriptionEn = intent.getStringExtra("desc_en")?.trim() ?: ex.descriptionEn,
                         category = if (intent.hasExtra("cat")) category() else ex.category,
                         imageKey = intent.getStringExtra("image") ?: ex.imageKey
                     )
@@ -115,6 +119,8 @@ class AdminReceiver : BroadcastReceiver() {
                             put("type", ex.type.name)
                             put("category", ex.category)
                             put("desc", ex.description)
+                            put("name_en", ex.nameEn)
+                            put("desc_en", ex.descriptionEn)
                             put("image", ex.imageKeyOrDefault())
                             put("has_image", ExerciseImages.fileFor(context, ex.imageKeyOrDefault()) != null)
                         }
@@ -177,6 +183,11 @@ class AdminReceiver : BroadcastReceiver() {
             }
             "report" -> report(context, intent.getStringExtra("from"))
             "restore_db" -> restoreDb(context)
+            "import_library" -> {
+                val f = java.io.File(context.getExternalFilesDir(null), "restore/library.zip")
+                val (added, updated) = com.gymlog.app.data.backup.ZipBackups.importLibrary(context, f.readBytes())
+                buildJsonObject { put("ok", true); put("added", added); put("updated", updated) }.toString()
+            }
             "export_db" -> exportDb(context)
             "refresh" -> {
                 ExerciseImages.notifyChanged()

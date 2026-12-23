@@ -51,6 +51,9 @@ import com.gymlog.app.data.CATEGORY_STRETCH
 import com.gymlog.app.data.CATEGORY_WARMUP
 import com.gymlog.app.data.ExerciseImages
 import com.gymlog.app.data.imageKeyOrDefault
+import com.gymlog.app.data.localizedDescription
+import com.gymlog.app.data.localizedName
+import com.gymlog.app.data.withLocalizedText
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
@@ -197,10 +200,10 @@ private fun ExerciseRow(
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis
             )
-            if (exercise.description.isNotBlank()) {
+            if (exercise.localizedDescription().isNotBlank()) {
                 Spacer(modifier = Modifier.height(4.dp))
                 Text(
-                    exercise.description,
+                    exercise.localizedDescription(),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 3,
@@ -246,10 +249,10 @@ private fun ExerciseDialog(
         }
     }
 
-    var name by remember { mutableStateOf(existing?.name ?: "") }
+    var name by remember { mutableStateOf(existing?.localizedName() ?: "") }
     var selectedType by remember { mutableStateOf(existing?.type ?: ExerciseType.WEIGHT) }
     var calisthenics by remember { mutableStateOf(existing?.isCalisthenics ?: false) }
-    var descriptionText by remember { mutableStateOf(existing?.description ?: "") }
+    var descriptionText by remember { mutableStateOf(existing?.localizedDescription() ?: "") }
     var imageKey by remember { mutableStateOf(existing?.imageKeyOrDefault()) }
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -276,14 +279,14 @@ private fun ExerciseDialog(
         if (selectedType == ExerciseType.WEIGHT) {
             return Exercise(
                 id = id,
-                name = name.trim(),
+                name = existing?.name ?: "", nameEn = existing?.nameEn ?: "", descriptionEn = existing?.descriptionEn ?: "",
                 type = ExerciseType.WEIGHT,
                 weightIncrementKg = parsedIncrement() ?: 2.5,
                 category = if (!calisthenics) null
                     else existing?.category?.takeIf { it != CATEGORY_CALISTHENICS } ?: CATEGORY_CALISTHENICS,
-                description = descriptionText.trim(),
+                description = existing?.description ?: "",
                 imageKey = imageKey
-            )
+            ).withLocalizedText(name.trim(), descriptionText.trim())
         }
         val rawValue = fixedValueText.toIntOrNull()
         val fixedValue = when {
@@ -294,15 +297,15 @@ private fun ExerciseDialog(
         }
         return Exercise(
             id = id,
-            name = name.trim(),
+            name = existing?.name ?: "", nameEn = existing?.nameEn ?: "", descriptionEn = existing?.descriptionEn ?: "",
             type = ExerciseType.CARDIO,
             cardioFixedDimension = fixedDimension,
             fixedValue = fixedValue,
             level = levelText.toIntOrNull(),
             distanceDisplayKm = distanceDisplayKm,
-            description = descriptionText.trim(),
+            description = existing?.description ?: "",
             imageKey = imageKey
-        )
+        ).withLocalizedText(name.trim(), descriptionText.trim())
     }
 
     val previewExercise = buildExercise()
