@@ -12,6 +12,9 @@ interface ExerciseDao {
     @Query("SELECT * FROM exercises ORDER BY name ASC")
     fun getAll(): Flow<List<Exercise>>
 
+    @Query("SELECT * FROM exercises WHERE id NOT IN (SELECT exerciseId FROM workout_exercises) AND id NOT IN (SELECT exerciseId FROM exercise_sets)")
+    suspend fun getUnused(): List<Exercise>
+
     @Query("SELECT * FROM exercises WHERE id = :id")
     suspend fun getById(id: Long): Exercise?
 

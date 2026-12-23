@@ -74,6 +74,7 @@ fun SettingsScreen(onNavigateBack: () -> Unit) {
     val scope = rememberCoroutineScope()
     val snackbar = remember { SnackbarHostState() }
     var busy by remember { mutableStateOf(false) }
+    var confirmDeleteExercises by remember { mutableStateOf(false) }
 
     var pickedUri by rememberSaveable { mutableStateOf<Uri?>(null) }
     var pendingImport by remember { mutableStateOf<ImportPreview?>(null) }
@@ -188,7 +189,7 @@ fun SettingsScreen(onNavigateBack: () -> Unit) {
             Text(tr("Backup"), style = MaterialTheme.typography.titleMedium)
             Text(tr("Exercise library"), style = MaterialTheme.typography.titleSmall)
             Text(
-                tr("Exercises with descriptions and pictures. Importing adds new exercises and updates ") +
+                tr("Exercises with descriptions and pictures. Download takes the library from GitHub Releases; importing adds new exercises and updates ") +
                     tr("ones with the same name; nothing is deleted."),
                 style = MaterialTheme.typography.bodyMedium,
             )
@@ -203,6 +204,44 @@ fun SettingsScreen(onNavigateBack: () -> Unit) {
                     enabled = !busy,
                     modifier = Modifier.weight(1f),
                 ) { Text(tr("Import")) }
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                OutlinedButton(
+                    onClick = {
+                        runBackupTask {
+                            val (added, updated) = try {
+                                ZipBackups.importLibrary(context, com.gymlog.app.update.AppUpdater.downloadLibrary())
+                            } catch (e: IOException) {
+                                return@runBackupTask tr("Download failed. Check the internet and try again.")
+                            }
+                            "${tr("Exercises: ")}$added${tr(" added, ")}$updated${tr(" updated")}"
+                        }
+                    },
+                    enabled = !busy,
+                    modifier = Modifier.weight(1f),
+                ) { Text(tr("Download")) }
+                OutlinedButton(
+                    onClick = { confirmDeleteExercises = true },
+                    enabled = !busy,
+                    modifier = Modifier.weight(1f),
+                ) { Text(tr("Delete")) }
+            }
+            if (confirmDeleteExercises) {
+                AlertDialog(
+                    onDismissRequest = { confirmDeleteExercises = false },
+                    title = { Text(tr("Delete exercises?")) },
+                    text = { Text(tr("Deletes all exercises with their pictures. Exercises used in workouts or history are kept.")) },
+                    confirmButton = {
+                        TextButton(onClick = {
+                            confirmDeleteExercises = false
+                            runBackupTask {
+                                val (deleted, kept) = ZipBackups.deleteUnused(context)
+                                "${tr("Deleted: ")}$deleted${tr(", kept: ")}$kept"
+                            }
+                        }) { Text(tr("Delete")) }
+                    },
+                    dismissButton = { TextButton(onClick = { confirmDeleteExercises = false }) { Text(tr("Cancel")) } },
+                )
             }
             Text(tr("Progress"), style = MaterialTheme.typography.titleSmall)
             Text(

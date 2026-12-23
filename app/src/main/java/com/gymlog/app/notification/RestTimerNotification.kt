@@ -44,7 +44,7 @@ object RestTimerNotification {
         )
 
         return NotificationCompat.Builder(context, CHANNEL_ID)
-            .setSmallIcon(R.drawable.ic_launcher_foreground)
+            .setSmallIcon(R.drawable.ic_notification)
             .setContentTitle(tr("Rest Timer"))
             .setContentText(tr("Rest between sets"))
             .setWhen(endTimeMs)
@@ -72,7 +72,7 @@ object RestTimerNotification {
         )
 
         return NotificationCompat.Builder(context, CHANNEL_ID)
-            .setSmallIcon(R.drawable.ic_launcher_foreground)
+            .setSmallIcon(R.drawable.ic_notification)
             .setContentTitle(tr("Rest Complete"))
             .setContentText(tr("Time to start your next set"))
             .setOngoing(false)

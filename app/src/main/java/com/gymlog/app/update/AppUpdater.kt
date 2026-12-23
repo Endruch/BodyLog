@@ -69,6 +69,27 @@ object AppUpdater {
         }.getOrNull()
     }
 
+    const val LIBRARY_ASSET = "bodylog-exercises.zip"
+
+    suspend fun downloadLibrary(): ByteArray = withContext(Dispatchers.IO) {
+        val conn = URL("https://api.github.com/repos/$REPO/releases?per_page=30").openConnection() as HttpURLConnection
+        conn.setRequestProperty("Accept", "application/vnd.github+json")
+        conn.connectTimeout = 10000; conn.readTimeout = 10000
+        val releases = Json.parseToJsonElement(conn.inputStream.bufferedReader().readText()).jsonArray
+        val url = releases.asSequence()
+            .flatMap { it.jsonObject["assets"]?.jsonArray.orEmpty().asSequence() }
+            .map { it.jsonObject }
+            .firstOrNull { it["name"]?.jsonPrimitive?.content == LIBRARY_ASSET }
+            ?.get("browser_download_url")?.jsonPrimitive?.content
+            ?: throw java.io.IOException("no $LIBRARY_ASSET in releases")
+        var c = URL(url).openConnection() as HttpURLConnection
+        repeat(5) {
+            c.instanceFollowRedirects = true
+            if (c.responseCode in 300..399) c = URL(c.getHeaderField("Location")).openConnection() as HttpURLConnection
+        }
+        c.inputStream.use { it.readBytes() }
+    }
+
     suspend fun download(context: Context, release: Release, onProgress: (Float) -> Unit): File = withContext(Dispatchers.IO) {
         val dir = File(context.cacheDir, "updates").apply { mkdirs(); listFiles()?.forEach { it.delete() } }
         val file = File(dir, "bodylog-${release.version}.apk")

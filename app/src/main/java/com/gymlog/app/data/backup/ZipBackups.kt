@@ -97,6 +97,18 @@ object ZipBackups {
         return exercises.size
     }
 
+    suspend fun deleteUnused(context: Context): Pair<Int, Int> {
+        val dao = GymLogDatabase.getDatabase(context).exerciseDao()
+        val unused = dao.getUnused()
+        val total = dao.getAll().first().size
+        for (e in unused) {
+            dao.delete(e)
+            ExerciseImages.delete(context, e.imageKeyOrDefault())
+        }
+        ExerciseImages.notifyChanged()
+        return unused.size to (total - unused.size)
+    }
+
     suspend fun importLibrary(context: Context, bytes: ByteArray): Pair<Int, Int> {
         if (!isZip(bytes)) throw BackupException.NotABackup()
         val files = unzip(bytes)
